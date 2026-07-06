@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elegant Canvas Clock</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #f1f5f9;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    filter: drop-shadow(0 20px 40px rgba(15, 23, 42, 0.15));
+  }
+</style>
+</head>
+<body>
+
+<canvas id="clock"></canvas>
+
+<script>
+ const canvas = document.getElementById('clock');
+  const ctx = canvas.getContext('2d');
+
+  const size = 400;
+  const dpr = window.devicePixelRatio || 1;
+
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+
+  ctx.scale(dpr, dpr);
+  ctx.translate(size / 2, size / 2);
+
+  const radius = (size / 2) * 0.9;
+
+  function drawClock() {
+    ctx.clearRect(-size/2, -size/2, size, size);
+    drawFace();
+    drawTicks();
+    drawNumbers();
+    drawHands();
+    drawCenter();
+    drawDigital();
+    requestAnimationFrame(drawClock);
+  }
+
+  function drawFace() {
+    // Outer rim
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+    const grad = ctx.createRadialGradient(0, -radius*0.2, radius*0.2, 0, 0, radius);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(1, '#f8fafc');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Border    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.stroke();
+
+    // Inner subtle ring
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.96, 0, 2 * Math.PI);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+    ctx.stroke();
+  }
+
+  function drawTicks() {
+    for (let i = 0; i < 60; i++) {
+      const angle = i * Math.PI / 30;
+      const isHour = i % 5 === 0;
+      const outer = radius * 0.92;
+      const inner = outer - (isHour ? radius * 0.12 : radius * 0.05);
+
+      ctx.beginPath();
+      ctx.moveTo(Math.sin(angle) * outer, -Math.cos(angle) * outer);
+      ctx.lineTo(Math.sin(angle) * inner, -Math.cos(angle) * inner);
+      ctx.strokeStyle = isHour ? '#64748b' : '#cbd5e1';
+      ctx.lineWidth = isHour ? 3 : 1;
+ ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+  }
+
+  function drawNumbers() {
+ ctx.font = `500 ${radius * 0.15}px "Segoe UI", sans-serif`;
+ ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#475569';
+
+    for (let num = 1; num <= 12; num++) {
+      const angle = num * Math.PI / 6;
+      const dist = radius * 0.75;
+ const x = Math.sin(angle) * dist;
+      const y = -Math.cos(angle) * dist;
+      ctx.fillText(num.toString(), x, y);
+    }
+  }
+
+  function drawHand(angle, length, width, color, glow = false) {
+    ctx.save();
+    if (glow) {
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = color;
+    }
+    ctx.beginPath();
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = color;
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.sin(angle) * length, -Math.cos(angle) * length);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawHands() {
+    const now = new Date();
+    const ms = now.getMilliseconds();
+    const s = now.getSeconds() + ms / 1000;
+    const m = now.getMinutes() + s / 60;
+    const h = now.getHours() % 12 + m / 60;
+
+    const hAngle = h * Math.PI / 6;
+    const mAngle = m * Math.PI / 30;
+    const sAngle = s * Math.PI / 30;
+
+    // Hour
+ drawHand(hAngle, radius * 0.5, 6, '#1e293b');
+ // Minute
+    drawHand(mAngle, radius * 0.75, 4, '#475569');
+    // Second
+    drawHand(sAngle, radius * 0.85, 2, '#f43f5e', true);
+  }
+
+  function drawCenter() {
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.04, 0, 2 * Math.PI);
+    ctx.fillStyle = '#f43f5e';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.018, 0, 2 * Math.PI);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+
+  function drawDigital() {
+    const now = new Date();
+
+    ctx.font = `300 ${radius * 0.11}px "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(
+      now.toLocaleTimeString('en-US', { hour12: true }),
+0,
+      radius * 0.45
+    );
+
+    ctx.font = `400 ${radius * 0.07}px "Segoe UI", sans-serif`;
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(
+      now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+      0,
+      radius * 0.60
+    );
+  }
+
+  drawClock();
+</script>
+
+</body>
+</html>
