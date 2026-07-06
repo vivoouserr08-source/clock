@@ -9,25 +9,56 @@
   body {
     background: #f1f5f9;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
     min-height: 100vh;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     overflow: hidden;
+    gap: 20px;
   }
+  
   canvas {
     display: block;
     filter: drop-shadow(0 20px 40px rgba(15, 23, 42, 0.15));
+  }
+  
+  button {
+    padding: 10px 20px;
+    font-size: 16px;
+    background-color: #667eea;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+  }
+  
+  button:hover {
+    background-color: #5568d3;
+  }
+  
+  button:active {
+    transform: scale(0.98);
+  }
+  
+  .status {
+    font-size: 14px;
+    color: #64748b;
   }
 </style>
 </head>
 <body>
 
+<button id="soundToggle">🔊 Enable Sound</button>
+<span class="status" id="status">Click to enable tick sound</span>
 <canvas id="clock"></canvas>
 
 <script>
  const canvas = document.getElementById('clock');
   const ctx = canvas.getContext('2d');
+  const soundToggle = document.getElementById('soundToggle');
+  const statusText = document.getElementById('status');
 
   const size = 400;
   const dpr = window.devicePixelRatio || 1;
@@ -42,26 +73,42 @@
 
   const radius = (size / 2) * 0.9;
 
-  // Audio context for tick sound
-  const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  // Audio context
+  let audioContext = null;
+  let soundEnabled = false;
+
+  function initAudio() {
+    if (!audioContext) {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      soundEnabled = true;
+      soundToggle.textContent = '🔇 Disable Sound';
+      statusText.textContent = 'Sound enabled ✓';
+    }
+  }
 
   function playTickSound() {
-    const now = audioContext.currentTime;
-    const oscillator = audioContext.createOscillator();
-    const gainNode = audioContext.createGain();
-    
-    oscillator.connect(gainNode);
-    gainNode.connect(audioContext.destination);
-    
-    // Tick sound
-    oscillator.frequency.value = 800;
-    oscillator.type = 'sine';
-    
-    gainNode.gain.setValueAtTime(0.2, now);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-    
-    oscillator.start(now);
-    oscillator.stop(now + 0.1);
+    if (!soundEnabled || !audioContext) return;
+
+    try {
+      const now = audioContext.currentTime;
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      // Tick sound - higher pitch for more noticeable
+      oscillator.frequency.value = 1200;
+      oscillator.type = 'sine';
+      
+      gainNode.gain.setValueAtTime(0.3, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+      
+      oscillator.start(now);
+      oscillator.stop(now + 0.15);
+    } catch (e) {
+      console.log('Audio error:', e);
+    }
   }
 
   let lastSecond = -1;
@@ -208,6 +255,17 @@
       radius * 0.60
     );
   }
+
+  // Toggle sound on button click
+  soundToggle.addEventListener('click', () => {
+    if (!soundEnabled) {
+      initAudio();
+    } else {
+      soundEnabled = false;
+      soundToggle.textContent = '🔊 Enable Sound';
+      statusText.textContent = 'Sound disabled';
+    }
+  });
 
   drawClock();
 </script>
